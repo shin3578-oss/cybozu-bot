@@ -15,6 +15,9 @@ on:
       max_views:
         description: "何件読むか"
         default: "700"
+      script:
+        description: "動かすスクリプト（調査用の切り替え）"
+        default: "dump_bulletin_comments.py"
 
 jobs:
   dump:
@@ -51,4 +54,4 @@ jobs:
           BULLETIN_START: ${{ inputs.start }}
           BULLETIN_MAX_VIEWS: ${{ inputs.max_views }}
           BULLETIN_MINUTES: "60"
-        run: python dump_bulletin_comments.py
+        run: python "${{ inputs.script }}"
