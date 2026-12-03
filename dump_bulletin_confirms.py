@@ -14,6 +14,7 @@ base = db.base
 
 TIME_BUDGET = int(os.environ.get("BULLETIN_MINUTES", "60")) * 60
 LIMIT = int(os.environ.get("BULLETIN_MAX_VIEWS", "100000"))
+START = int(os.environ.get("BULLETIN_START", "0"))
 JS = """async (u) => { const r = await fetch(u, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}); return await r.text(); }"""
 
 
@@ -28,7 +29,7 @@ def main():
         ag = f"{m[1]}/o/ag.cgi"
         views = dc.collect_views(page, f"{ag}?page=BulletinIndex")
         print(f"投稿 {len(views)}件")
-        for n, (title, h) in enumerate(views[:LIMIT]):
+        for n, (title, h) in enumerate(views[START:START + LIMIT]):
             if time.time() - t0 > TIME_BUDGET:
                 out.append(f"##TIMEOUT {n}")
                 break
