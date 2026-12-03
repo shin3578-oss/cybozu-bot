@@ -13,6 +13,8 @@ import dump_bulletin_comments as dc
 base = db.base
 
 TIME_BUDGET = int(os.environ.get("BULLETIN_MINUTES", "60")) * 60
+LIMIT = int(os.environ.get("BULLETIN_MAX_VIEWS", "100000"))
+JS = """async (u) => { const r = await fetch(u, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}); return await r.text(); }"""
 
 
 def main():
@@ -26,7 +28,7 @@ def main():
         ag = f"{m[1]}/o/ag.cgi"
         views = dc.collect_views(page, f"{ag}?page=BulletinIndex")
         print(f"投稿 {len(views)}件")
-        for n, (title, h) in enumerate(views):
+        for n, (title, h) in enumerate(views[:LIMIT]):
             if time.time() - t0 > TIME_BUDGET:
                 out.append(f"##TIMEOUT {n}")
                 break
@@ -35,14 +37,23 @@ def main():
                 continue
             bid = bid[1]
             try:
-                r = page.request.get(f"{ag}?page=AjaxXHRBulletinSimpleReplyUsers&bid={bid}&frid=0&encoding=utf-8")
-                body = r.text()
+                # 画面と同じく、投稿の画面を開いた状態から呼ぶ（外から直接呼ぶと 10103 で拒否された）
+                db.goto(page, h)
+                u = f"{ag}?page=AjaxXHRBulletinSimpleReplyUsers&bid={bid}&frid=0&encoding=utf-8&rnd={int(time.time()*1000)}"
+                body = page.evaluate(JS, u)
+                if "ErrorCode,10103" in body:  # それでも拒否されたら「◯名」を押して出る一覧を読む
+                    c = page.locator("[id^=simpleReplyUserCount-bulletin-]")
+                    if c.count():
+                        c.first.click()
+                        time.sleep(1.2)
+                        body = "##CLICK\n" + page.inner_text("body").split("サイボウズ Office", 1)[0]
+                    else:
+                        body = "##NONE"
             except Exception as e:
                 ng += 1
                 out.append(f"##POST bid={bid}\n##ERROR {type(e).__name__}")
                 continue
             out.append(f"##POST bid={bid}\n{body}")
-            time.sleep(0.2)
         browser.close()
     text = "\n".join(out)
     print(f"読んだ投稿 {len(out)}件・失敗 {ng}件・文字数 {len(text)}")
