@@ -38,8 +38,10 @@ def collect_views(page, index):
             h = l["h"]
             if "page=BulletinView" in h:
                 key = re.sub(r"&(sp|Sp)=\d+", "", h)
-                if key not in seen_view:
-                    seen_view.add(key)
+                b = re.search(r"bid=(\d+)", key)
+                b = b[1] if b else key
+                if b not in seen_view:  # 「続きを見る」で同じ投稿が2回出るため bid で見る
+                    seen_view.add(b)
                     views.append((l["t"], key))
             elif "page=BulletinIndex" in h and h not in seen_cat:
                 queue.append(h)
