@@ -1,6 +1,6 @@
 # ==========================================================
 # 【何をする】サイボウズの日報・週報をAI添削して自動承認
-#            ＋4つ（患者トラブル・ミス・不調・院長への相談）に当たる日報だけ院長DMへ知らせる（2026-10-05〜）（＋勤怠・給与・CSV突合・練習台帳ランキング・空き時間タスク設定率・サイボウズ利用人数チェック（毎月末日9:00）の月次起動役
+#            ＋4つ（患者トラブル・ミス・不調・院長への相談）に当たる日報だけ院長DMへ知らせる（2026-10-05〜）（＋勤怠・給与・CSV突合・練習台帳ランキング・空き時間タスク設定率・サイボウズ利用人数チェック（毎月末日9:00）の月次起動役＋トップダウン完了確認（kintai-automation jiku_topdown.yml・毎日9:00）の起動役
 #            ＋ジョブメドレー応募者ラリーの承認見張り＝院長がOKを入れたら送信を起こす
 #            ＋GitHub Actions 無料枠の見張り＝毎日9:00に非公開リポジトリの消費を測る
 #            ＋お掃除ロボ（101号室）の見張りを毎回起こす＝kds-runner eufy_watch.yml（2026-11-15〜））
@@ -120,6 +120,29 @@ jobs:
               dispatch kintai-automation task_settei.yml
             fi
           fi
+
+      # トップダウン完了確認（軸ラインの【要完了報告】の完了を読み、まだの人へメンションで進捗確認）:
+      # 毎日 9:00 JST の回だけ（2026-12-06 院長指示「診療日の毎朝1回」）。休診日の判定は起動先（closed_check.py）。
+      # 上の月次起動とは別ステップ＋continue-on-error＝互いの起動失敗に巻き込まれない。
+      # 起動されなかった日は、apotool の起動もれ見張り（dashboard/tasks.py #150）が拾う
+      - name: トップダウン完了確認の起動判定（毎日9:00の回のみ）
+        continue-on-error: true
+        env:
+          DISPATCH_PAT: ${{ secrets.DISPATCH_PAT }}
+        run: |
+          HOUR=$(TZ=Asia/Tokyo date +%H)
+          MIN=$(TZ=Asia/Tokyo date +%M)
+          if [ "$HOUR" != "09" ] || [ $((10#$MIN)) -ge 30 ]; then
+            echo "9:00の回ではないためスキップ"
+            exit 0
+          fi
+          curl -sf -X POST \
+            -H "Authorization: token $DISPATCH_PAT" \
+            -H "Accept: application/vnd.github.v3+json" \
+            "https://api.github.com/repos/shin3578-oss/kintai-automation/actions/workflows/jiku_topdown.yml/dispatches" \
+            -d '{"ref":"main"}' \
+            && echo "→ トップダウン完了確認 起動OK" \
+            || { echo "→ トップダウン完了確認 起動失敗"; exit 1; }
 
       # サイボウズ利用人数チェック（スタッフ名簿と人数・顔ぶれを突き合わせて院長DMへ）:
       # 毎月末日 9:00 JST（2026-10-26 院長指示）。明日が1日なら今日が末日。
