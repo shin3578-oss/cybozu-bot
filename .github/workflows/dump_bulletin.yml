@@ -18,7 +18,7 @@ on:
 
 jobs:
   dump:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest が 26.04 に切り替わる途中で playwright のフォント部品が入らず失敗するため固定（2026-12-11）
     timeout-minutes: 70
     permissions:
       contents: read
