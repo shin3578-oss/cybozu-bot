@@ -15,6 +15,9 @@ on:
       max_views:
         description: "何件読むか"
         default: "900"
+      keywords:
+        description: "探す言葉（カンマ区切り）。空なら住民・医局の調査用の言葉"
+        default: ""
 
 jobs:
   dump:
@@ -50,5 +53,6 @@ jobs:
           CYBOZU_PASSWORD: ${{ secrets.CYBOZU_PASSWORD }}
           BULLETIN_START: ${{ inputs.start }}
           BULLETIN_MAX_VIEWS: ${{ inputs.max_views }}
+          BULLETIN_KEYWORDS_IN: ${{ inputs.keywords }}
           BULLETIN_MINUTES: "60"
         run: python dump_bulletin.py
